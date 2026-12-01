@@ -379,6 +379,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
           <input class="fin" id="jSearch" placeholder="屋号・経路で検索…" oninput="renderJuchu()" style="width:160px;margin-left:6px;">
         </div>
         <div id="jHpSum" style="padding:8px 14px;font-size:12px;color:var(--text);border-bottom:1px solid var(--border);"></div>
+        <div id="hpProp" style="padding:10px 14px;font-size:12px;border-bottom:1px solid var(--border);background:#f8fafc;"></div>
         <div class="tws"><table class="dt"><thead><tr>
           <th>担当</th><th>屋号 / 法人名</th><th>アポ経路</th>
           <th>締結日</th><th>課金開始日</th>
@@ -1240,6 +1241,7 @@ function onJuchuYear(defaultYM){
   renderJuchu();
 }
 function renderJuchu(){
+  renderHpProp();
   const q=(document.getElementById('jSearch').value||'').toLowerCase();
   const selM=document.getElementById('jmonth')?document.getElementById('jmonth').value:'all';
   const tb=document.getElementById('juchuTb');tb.innerHTML='';
@@ -1287,6 +1289,21 @@ function renderJuchu(){
 }
 function setJF(v,btn){jFilter=v;document.querySelectorAll('#tJuchu .fbl:not(#jHpBtn)').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderJuchu();}
 var jHP=false;
+// 自社Webサイト（HP）提案状況：Slack での各自の回答をまとめたもの（手入力。更新はこの配列を書き換える）
+const HP_PROPOSAL={asof:'2026/12/1', src:'Slackでの各自の回答', rows:[
+  {p:'南原龍司', n:3, juchu:1, mikomi:1, note:''},
+  {p:'高橋広輝', n:1, juchu:1, mikomi:0, note:''},
+  {p:'田中莉奈', n:3, juchu:0, mikomi:0, note:'2件はHPなし・媒体だけで十分という考え。1件はHPかMappy＋かで、先にMappy＋をやることに'},
+  {p:'中岡世里菜', n:5, juchu:0, mikomi:0, note:'サイト制作開始前からHPが必要そうな先には一通り声をかけていたため、「今は新しいサイトはいらない」という反応'}
+]};
+function renderHpProp(){
+  var el=document.getElementById('hpProp'); if(!el)return;
+  var R=HP_PROPOSAL.rows, t=R.reduce(function(a,r){a.n+=r.n;a.j+=r.juchu;a.m+=r.mikomi;return a;},{n:0,j:0,m:0});
+  el.innerHTML='<div style="font-weight:700;margin-bottom:6px;"><span class="hpb">HP</span> 自社Webサイトの提案状況 <span style="font-weight:400;color:var(--muted);">（'+HP_PROPOSAL.asof+'時点・'+HP_PROPOSAL.src+'）</span></div>'+
+    '<table class="dt" style="font-size:12px;"><thead><tr><th>担当</th><th class="r">提案</th><th class="r">受注</th><th class="r">見込み</th><th>受注に至らなかった理由</th></tr></thead><tbody>'+
+    R.map(function(r){var i=MAIN.indexOf(r.p),dc=i>=0?DCLS[i]:'d5';return '<tr><td><span class="md"><span class="dot '+dc+'"></span>'+r.p.replace(/(..)(.*)/,'$1 $2')+'</span></td><td class="r">'+r.n+'件</td><td class="r">'+(r.juchu?'<strong style="color:var(--success);">'+r.juchu+'件</strong>':'0件')+'</td><td class="r">'+r.mikomi+'件</td><td style="color:var(--muted);">'+(r.note||'—')+'</td></tr>';}).join('')+
+    '<tr style="font-weight:700;background:#f7f7f7;"><td>合計</td><td class="r">'+t.n+'件</td><td class="r">'+t.j+'件</td><td class="r">'+t.m+'件</td><td>受注率 '+(t.n?(t.j/t.n*100).toFixed(0):0)+'%</td></tr></tbody></table>';
+}
 function toggleJHP(btn){jHP=!jHP;btn.classList.toggle('active',jHP);renderJuchu();}
 
 function processBilling(){
