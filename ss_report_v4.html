@@ -2860,7 +2860,8 @@ const TK_CALL={
     {d:'11/24(火)', t:32, calls:18, apo:0, hours:2.25,shodan:0, note:''},
     {d:'11/25(水)', t:32, calls:12, apo:0, hours:1.5, shodan:0, note:''},
     {d:'11/26(木)', t:32, calls:23, apo:1, hours:1.5, shodan:0, note:'ペイメント'},
-    {d:'11/27(金)', t:32}, {d:'11/30(月)', t:32, ta:2}
+    {d:'11/27(金)', t:32, calls:0,  apo:0, hours:0,   shodan:0, note:'午後休み'},
+    {d:'11/30(月)', t:32, ta:2, calls:45, apo:2, hours:4, shodan:0, note:''}
   ]
 };
 function renderTkCall(){
@@ -3391,7 +3392,7 @@ function setWeek(){const now=new Date();const mon=new Date(now);mon.setDate(now.
 function fmtN(n){if(n>=10000)return(n/10000).toFixed(1)+'万';return n.toLocaleString();}
 months=Object.keys(kpiData).sort();currentMonth=months[months.length-1];
 setWeek();boot();
-document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月1日 09:24（自動更新）';
+document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月1日 11:13（自動更新）';
 </script>
 </body>
 </html>
