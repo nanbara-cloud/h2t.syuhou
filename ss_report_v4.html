@@ -301,7 +301,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
 
     <!-- サマリーカード -->
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;" id="clCards">
-      <div class="sc"><div class="sc-lbl">契約完了（当月）</div><div class="sc-val" id="cl-juc" style="color:var(--danger)">—</div><div class="sc-unit" id="cl-juc-u"></div></div>
+      <div class="sc"><div class="sc-lbl">契約完了（当月・HP受注を除く）</div><div class="sc-val" id="cl-juc" style="color:var(--danger)">—</div><div class="sc-unit" id="cl-juc-u"></div><div class="sc-unit" id="cl-hp-u" style="margin-top:4px;"></div></div>
       <div class="sc"><div class="sc-lbl">見込み（当月内回答予定）</div><div class="sc-val" id="cl-mik" style="color:var(--success)">—</div><div class="sc-unit" id="cl-mik-u"></div></div>
       <div class="sc"><div class="sc-lbl">合計件数</div><div class="sc-val" id="cl-all">—</div></div>
       <div class="sc"><div class="sc-lbl">当月契約売上合計</div><div class="sc-val" id="cl-uriage" style="color:var(--primary)">—</div></div>
@@ -1116,10 +1116,14 @@ function renderClosing(){
 
   const jucU=jucRows.reduce((s,r)=>s+(r.price*r.term),0);
   const jucMRR=jucRows.reduce((s,r)=>s+r.price,0);
+  // HP受注（kintone 見込みランク「HP受注」）は別枠
+  const hpRows=jucRows.filter(r=>r.hp), mainRows=jucRows.filter(r=>!r.hp);
+  const sumP=a=>a.reduce((s,r)=>s+(r.price||0),0), sumU=a=>a.reduce((s,r)=>s+(r.price||0)*r.term,0);
 
   // サマリー更新
-  document.getElementById('cl-juc').textContent=jucRows.length||'0';
-  document.getElementById('cl-juc-u').textContent=jucMRR>0?'月額合計 ¥'+jucMRR.toLocaleString():'';
+  document.getElementById('cl-juc').textContent=mainRows.length||'0';
+  document.getElementById('cl-juc-u').textContent=sumP(mainRows)>0?'月額単価合計 ¥'+sumP(mainRows).toLocaleString():'';
+  document.getElementById('cl-hp-u').innerHTML=hpRows.length?'<span class="hpb">HP</span> HP受注 '+hpRows.length+'件・月額 ¥'+sumP(hpRows).toLocaleString():'';
   document.getElementById('cl-mik').textContent=mikRows.length||'0';
   const mikMRR=mikRows.reduce((s,r)=>s+(r.price||0),0);
   document.getElementById('cl-mik-u').textContent=mikMRR>0?'月額合計 ¥'+mikMRR.toLocaleString():'未確定';
@@ -1159,7 +1163,7 @@ function renderClosing(){
       const i=MAIN.indexOf(r.person);const dc=i>=0?DCLS[i]:'d5';
       const tr=document.createElement('tr');
       tr.innerHTML='<td><span class="md"><span class="dot '+dc+'"></span>'+r.person+'</span></td>'
-        +'<td><strong>'+(r.name||'—')+'</strong></td>'
+        +'<td>'+(r.hp?'<span class="hpb">HP</span> ':'')+'<strong>'+(r.name||'—')+'</strong></td>'
         +'<td><span class="rtag">'+(r.route||'—')+'</span></td>'
         +'<td style="color:var(--danger);font-weight:700;">'+(r.keiyaku_d||'—')+'</td>'
         +'<td>'+(r.kakin_d||'—')+'</td>'
@@ -1168,6 +1172,11 @@ function renderClosing(){
         +'<td class="r"><strong style="color:var(--danger)">'+(r.price>0?'¥'+(r.price*r.term).toLocaleString():'—')+'</strong></td>';
       jucTb.appendChild(tr);
     });
+    // 月額単価の合計（HP受注は別枠）
+    const totRow=(lbl,a,st)=>{const tr=document.createElement('tr');tr.style.cssText='font-weight:700;background:#f7f7f7;'+(st||'');
+      tr.innerHTML='<td colspan="5">'+lbl+'（'+a.length+'件）</td><td class="r">¥'+sumP(a).toLocaleString()+'</td><td></td><td class="r">¥'+sumU(a).toLocaleString()+'</td>';jucTb.appendChild(tr);};
+    totRow('契約完了 月額単価合計（HP受注を除く）',mainRows,'border-top:2px solid var(--border);');
+    if(hpRows.length){totRow('<span class="hpb">HP</span> HP受注 月額単価合計',hpRows,'font-weight:600;');totRow('合計',jucRows);}
   }
 }
 function renderPipe(){
