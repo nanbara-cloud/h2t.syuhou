@@ -283,7 +283,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
   <!-- KGI進捗：保有MRR +¥200,000（2026/4→2026/9末） -->
   <section class="sec" id="closing">
     <div class="sec-ttl">当月クロージング管理
-      <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">締結日または回答予定日が当月の案件</span>
+      <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">締結日または回答日が当月の案件</span>
     </div>
 
     <!-- 月選択 -->
@@ -317,7 +317,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
         <table class="dt"><thead><tr>
           <th>担当</th><th>屋号 / 法人名</th><th>見込みランク</th>
           <th class="r">月額単価</th><th>アポ経路</th>
-          <th>商談予定日</th><th>回答予定日</th>
+          <th>商談日</th><th>回答日</th>
         </tr></thead><tbody id="clMikTb"></tbody></table>
       </div>
     </div>
@@ -361,7 +361,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
         <div class="tws"><table class="dt"><thead><tr>
           <th>担当</th><th>ステータス</th><th>屋号 / 法人名</th>
           <th>見込みランク</th><th class="r">月額単価</th>
-          <th>アポ経路</th><th>商談予定日</th><th>回答予定日</th>
+          <th>アポ経路</th><th>商談日</th><th>回答日</th>
         </tr></thead><tbody id="pipeTb"></tbody></table></div>
       </div>
       <div class="tab-pane" id="tJuchu">
@@ -488,7 +488,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
             <table class="dt"><thead><tr>
               <th>担当</th><th>屋号 / 法人名</th><th>ステータス</th>
               <th>見込みランク</th><th class="r">月額単価</th>
-              <th>商談日時</th><th>回答予定日</th>
+              <th>商談日</th><th>回答日</th>
             </tr></thead><tbody id="inqTb"></tbody></table>
           </div>
         </div>
@@ -1089,7 +1089,7 @@ function renderClosing(){
   const selYM=document.getElementById('clMonth').value;
   if(!selYM)return;
 
-  // 見込み：回答予定日 or 商談予定日が当月
+  // 見込み：回答日 or 商談日が当月
   const mikRows=pipeData.filter(r=>{
     if(r.status!=='見込み')return false;
     if(clFilter!=='all'&&r.person!==clFilter)return false;
@@ -1118,7 +1118,7 @@ function renderClosing(){
   document.getElementById('cl-mik-cnt').textContent=mikRows.length?mikRows.length+'件':'';
   const mikTb=document.getElementById('clMikTb');mikTb.innerHTML='';
   if(!mikRows.length){
-    mikTb.innerHTML='<tr><td colspan="7" class="nodata">当月内に回答予定・商談予定の見込み案件はありません</td></tr>';
+    mikTb.innerHTML='<tr><td colspan="7" class="nodata">当月に商談日・回答日がある見込み案件はありません</td></tr>';
   } else {
     mikRows.forEach(r=>{
       const i=MAIN.indexOf(r.person);const dc=i>=0?DCLS[i]:'d5';
