@@ -776,13 +776,13 @@ function setGlobalMonth(m){
 
   // MRR月別ビュー
   var mrrSel = document.getElementById('mrrMonthSel');
-  if(mrrSel){ mrrSel.value = m; renderMrrMonth(); }
+  if(mrrSel){ mrrSel.value = mrrMonthFor(m); renderMrrMonth(); }
 
   // MRR個人別ビュー
   var pyearSel = document.getElementById('mrrPersonYear');
   var pmonthSel = document.getElementById('mrrPersonMonth');
-  if(pyearSel){ pyearSel.value = y; }
-  if(pmonthSel){ pmonthSel.value = m; renderMrrPerson(); }
+  if(pyearSel){ pyearSel.value = mrrMonthFor(m).slice(0,4); }
+  if(pmonthSel){ pmonthSel.value = mrrMonthFor(m); renderMrrPerson(); }
 
   // クロージング管理
   var clY = document.getElementById('clYear');
@@ -797,11 +797,14 @@ function setGlobalMonth(m){
   if(pmonth){ pmonth.value = m; renderPipe();
   renderTenjTable(); }
 
+  // 高橋 コール・アポ管理
+  renderTkCall();
+
   // 受注一覧
   var jyear = document.getElementById('jyear');
   var jmonth = document.getElementById('jmonth');
-  if(jyear){ jyear.value = y; }
-  if(jmonth){ jmonth.value = m; renderJuchu(); }
+  if(jyear){ ensureOpt(jyear, y, y+'年'); jyear.value = y; }
+  if(jmonth){ ensureOpt(jmonth, m, parseInt(mo)+'月 (0件)'); jmonth.value = m; renderJuchu(); }
 
   // SWW・問い合わせ
   var swwY = document.getElementById('swwYear');
@@ -811,9 +814,18 @@ function setGlobalMonth(m){
 
   var inqY = document.getElementById('inqYear');
   var inqM = document.getElementById('inqMonth');
-  if(inqY){ inqY.value = y; }
-  if(inqM){ inqM.value = m; renderRoute('INQ'); }
+  if(inqY){ ensureOpt(inqY, y, y+'年'); inqY.value = y; }
+  if(inqM){ ensureOpt(inqM, m, parseInt(mo)+'月'); inqM.value = m; renderRoute('INQ'); }
 }
+// セレクトにその月が無ければ足して選べるようにする（データ0件の月でも月を合わせるため）
+function ensureOpt(sel, v, label){
+  if([].some.call(sel.options,function(o){return o.value===v;}))return;
+  var o=document.createElement('option'); o.value=v; o.textContent=label;
+  var after=[].find.call(sel.options,function(x){return x.value!=='all'&&x.value<v;});
+  sel.insertBefore(o, after||null);
+}
+// MRR は請求データのある月だけ：選んだ月が無ければその月以前の最新月を使う
+function mrrMonthFor(m){var ks=Object.keys(MRR_DATA).filter(function(k){return k<=m;}).sort();return ks.length?ks[ks.length-1]:m;}
 
 // 月次目標値
 const TGT_SHODAN = 25;
@@ -2855,8 +2867,10 @@ function onRouteYear(key) {
 
 const STATIC_TK_SHODAN = {"since": "2026/10/01", "rows": [{"name": "THEMOSTCOFFEE", "person": "高橋 広輝", "route": "Bizcan（ビズカン）", "status": "時期改め", "shodan_d": "2026/10/16", "kind": "done"}, {"name": "ZEAL BOXING 神楽坂", "person": "高橋 広輝", "route": "FBリード", "status": "商談NG", "shodan_d": "2026/11/02", "kind": "done"}, {"name": "トライプラス仙台落合校", "person": "中岡 世里菜", "route": "直営", "status": "商談NG", "shodan_d": "2026/11/09", "kind": "done"}, {"name": "奄美愛ネット", "person": "高橋 広輝", "route": "FBリード", "status": "契約完了", "shodan_d": "2026/11/10", "kind": "done"}, {"name": "マンディル", "person": "中岡 世里菜", "route": "FBリード", "status": "時期改め", "shodan_d": "2026/11/11", "kind": "done"}, {"name": "おしろいや", "person": "高橋 広輝", "route": "直営", "status": "アポ", "shodan_d": "2026/12/02", "kind": "plan"}, {"name": "Pizzeria HINAHARU", "person": "高橋 広輝", "route": "直営", "status": "アポ", "shodan_d": "2026/12/03", "kind": "done"}, {"name": "Eye lash salon Bello", "person": "高橋 広輝", "route": "直営", "status": "アポ", "shodan_d": "2026/12/07", "kind": "done"}]};
 // ===== 高橋 コール・アポ管理（11月） =====
-// 更新方法：TK_CALL.days に日次実績（calls/apo/hours/shodan/note）を追記。目標は TK_CALL.target。
-const TK_CALL={
+// 更新方法：TK_CALLS['YYYY-MM'].days に日次実績（calls/apo/hours/shodan/note）を追記。目標は .target。
+// 上部の月ボタンで選んだ月の表を表示する（その月の表が無ければ直近の月）。
+const TK_CALLS={};
+TK_CALLS['2026-11']={
   month:'2026年11月', target:{call_day:32, call_month:608, apo_month:20, apo_rate:2.0, shodan_half:10, biz_days:19, plan_call_month:1000},
   focus:'時期改め・MEO解約1〜2年・留守',
   days:[
@@ -2881,11 +2895,24 @@ const TK_CALL={
     {d:'11/30(月)', t:32, ta:2, calls:45, apo:2, hours:4, shodan:0, note:''}
   ]
 };
+TK_CALLS['2026-12']={
+  month:'2026年12月', target:{call_day:60, call_month:1020, apo_month:20, apo_rate:2.0, shodan_half:10, biz_days:19, plan_call_month:2040},
+  focus:'（シート未記入）',
+  days:[
+    {d:'12/1(火)', t:0, ta:0}, {d:'12/2(水)', t:60}, {d:'12/3(木)', t:60}, {d:'12/4(金)', t:60},
+    {d:'12/7(月)', t:60, ta:2}, {d:'12/8(火)', t:60}, {d:'12/9(水)', t:60}, {d:'12/10(木)', t:60}, {d:'12/11(金)', t:60},
+    {d:'12/14(月)', t:60, ta:2}, {d:'12/15(火)', t:60}, {d:'12/16(水)', t:60}, {d:'12/17(木)', t:60}, {d:'12/18(金)', t:0, ta:0},
+    {d:'12/21(月)', t:60, ta:2}, {d:'12/22(火)', t:60}, {d:'12/23(水)', t:60}, {d:'12/24(木)', t:60}, {d:'12/25(金)', t:60}
+  ]
+};
+function tkMonth(){var ks=Object.keys(TK_CALLS).sort(),m=(typeof currentMonth!=='undefined'&&currentMonth)||ks[ks.length-1];var ok=ks.filter(function(k){return k<=m;});return ok.length?ok[ok.length-1]:ks[0];}
+var TK_CALL=TK_CALLS[tkMonth()];
 function renderTkCall(){
+  TK_CALL=TK_CALLS[tkMonth()];
   var T=TK_CALL.target, D=TK_CALL.days, done=D.filter(function(x){return x.calls!==undefined;});
   var calls=done.reduce(function(s,x){return s+x.calls;},0), apo=done.reduce(function(s,x){return s+(x.apo||0);},0);
   var hours=done.reduce(function(s,x){return s+(x.hours||0);},0), shodan=done.reduce(function(s,x){return s+(x.shodan||0);},0);
-  var tgtSoFar=done.reduce(function(s,x){return s+x.t;},0), apoTgtSoFar=done.reduce(function(s,x){return s+(x.ta||1);},0);
+  var tgtSoFar=done.reduce(function(s,x){return s+x.t;},0), apoTgtSoFar=done.reduce(function(s,x){return s+(x.ta!==undefined?x.ta:1);},0);
   var rate=calls?apo/calls*100:0, perH=hours?calls/hours:0, remainDays=D.length-done.length;
   var needCall=Math.max(0,T.call_month-calls), needApo=Math.max(0,T.apo_month-apo);
   var pct=function(a,b){return b?Math.min(100,a/b*100):0;};
@@ -2897,7 +2924,7 @@ function renderTkCall(){
   var cCol=pct(calls,tgtSoFar)>=90?'var(--success)':pct(calls,tgtSoFar)>=60?'var(--warn)':'var(--danger)';
   var aCol=apo>=apoTgtSoFar?'var(--success)':'var(--warn)';
   // kintone（営業マスタ）由来：商談者=高橋の当月 商談数（商談日時）・受注数（締結譲渡完了日）
-  var _now=new Date(Date.now()+9*3600000), _ym=_now.getUTCFullYear()+'-'+('0'+(_now.getUTCMonth()+1)).slice(-2), _mn=(_now.getUTCMonth()+1)+'月';
+  var _ym=(typeof currentMonth!=='undefined'&&currentMonth)||tkMonth(), _mn=parseInt(_ym.split('-')[1])+'月';
   var tkS=(typeof STATIC_TK_SHODAN!=='undefined'&&STATIC_TK_SHODAN.rows)||[], tkDone=tkS.filter(function(x){return x.kind==='done';}), tkPlan=tkS.filter(function(x){return x.kind==='plan';});
   var tkK=(typeof STATIC_KPI!=='undefined'&&STATIC_KPI[_ym]&&STATIC_KPI[_ym]['高橋広輝'])||{shodan:0,keiyaku:0,price_sum:0};
   document.getElementById('tkHead').innerHTML=
@@ -2916,9 +2943,9 @@ function renderTkCall(){
     (tkS.length?'<div style="margin-top:10px;font-size:12px;"><div style="font-weight:700;color:var(--text);margin-bottom:4px;">高橋のアポからの商談（下半期・kintone）</div><table class="dt" style="font-size:12px;"><thead><tr><th>商談日</th><th>屋号 / 法人名</th><th>商談者</th><th>アポ経路</th><th>ステータス</th></tr></thead><tbody>'+
       tkS.map(function(x){return '<tr'+(x.kind==='plan'?' style="color:var(--muted);"':'')+'><td>'+x.shodan_d+(x.kind==='plan'?'（予定）':'')+'</td><td>'+x.name+'</td><td>'+x.person+'</td><td>'+(x.route||'—')+'</td><td>'+x.status+'</td></tr>';}).join('')+'</tbody></table></div>':'');
   // chart
-  var W=960,Hh=200,L=40,R=10,Tt=14,B=34,n=D.length,bw=(W-L-R)/n,max=Math.max(40,Math.max.apply(null,D.map(function(x){return x.calls||0;})));
+  var W=960,Hh=200,L=40,R=10,Tt=14,B=34,n=D.length,bw=(W-L-R)/n,max=Math.max(40,Math.max.apply(null,D.map(function(x){return Math.max(x.calls||0,x.t||0);})));
   var y=function(v){return Tt+(Hh-Tt-B)*(1-v/max);}, s='';
-  [0,10,20,30,40].concat(max>40?[max]:[]).forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#eef0f3"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" font-size="10" text-anchor="end" fill="#9ca3af">'+v+'</text>';});
+  (max>40?[0,Math.round(max/4),Math.round(max/2),Math.round(max*3/4),max]:[0,10,20,30,40]).forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#eef0f3"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" font-size="10" text-anchor="end" fill="#9ca3af">'+v+'</text>';});
   D.forEach(function(x,i){
     var cx=L+i*bw+bw/2, isDone=x.calls!==undefined;
     if(isDone){var hgt=y(0)-y(x.calls), col=x.calls>=x.t?'#2563eb':x.calls>=x.t*0.6?'#93c5fd':'#fca5a5';
@@ -2931,10 +2958,13 @@ function renderTkCall(){
   });
   document.getElementById('tkChart').innerHTML=s;
   // weekly
-  var weeks=[['第1週','11/2〜11/6',0,4],['第2週','11/9〜11/13',4,9],['第3週','11/16〜11/20',9,14],['第4週','11/24〜11/27',14,18],['第5週','11/30',18,19]];
+  // 週の区切りは日付から自動で作る（月曜始まり）
+  var _yr=parseInt(tkMonth().slice(0,4)), weeks=[], _pk=null;
+  D.forEach(function(x,i){var md=x.d.match(/(\d+)\/(\d+)/), dt=new Date(_yr,+md[1]-1,+md[2]), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()||7)-1)); var k=mon.getTime();
+    if(k!==_pk){weeks.push(['第'+(weeks.length+1)+'週',x.d.replace(/\(.\)/,''),i,i+1]);_pk=k;} else {var w=weeks[weeks.length-1]; w[3]=i+1; w[1]=w[1].split('〜')[0]+'〜'+x.d.replace(/\(.\)/,'');}});
   var wt='<table class="dt" style="font-size:12px;"><thead><tr><th>週</th><th>期間</th><th class="r">コール目標</th><th class="r">コール実績</th><th class="r">達成率</th><th class="r">アポ目標</th><th class="r">アポ実績</th><th class="r">アポ率</th><th class="r">稼働(h)</th></tr></thead><tbody>';
   weeks.forEach(function(w){var ds=D.slice(w[2],w[3]), dd=ds.filter(function(x){return x.calls!==undefined;});
-    var ct=ds.reduce(function(a,x){return a+x.t;},0), c=dd.reduce(function(a,x){return a+x.calls;},0), at=ds.reduce(function(a,x){return a+(x.ta||1);},0), ap=dd.reduce(function(a,x){return a+(x.apo||0);},0), hh=dd.reduce(function(a,x){return a+(x.hours||0);},0);
+    var ct=ds.reduce(function(a,x){return a+x.t;},0), c=dd.reduce(function(a,x){return a+x.calls;},0), at=ds.reduce(function(a,x){return a+(x.ta!==undefined?x.ta:1);},0), ap=dd.reduce(function(a,x){return a+(x.apo||0);},0), hh=dd.reduce(function(a,x){return a+(x.hours||0);},0);
     var fut=!dd.length, r=ct?c/ct*100:0;
     wt+='<tr style="'+(fut?'color:var(--subtle);':'')+'"><td><strong>'+w[0]+'</strong></td><td>'+w[1]+'</td><td class="r">'+ct+'</td><td class="r">'+(fut?'—':c)+'</td><td class="r">'+(fut?'—':'<strong style="color:'+(r>=90?'var(--success)':r>=60?'var(--warn)':'var(--danger)')+'">'+r.toFixed(0)+'%</strong>')+'</td><td class="r">'+at+'</td><td class="r">'+(fut?'—':ap)+'</td><td class="r">'+(fut||!c?'—':(ap/c*100).toFixed(1)+'%')+'</td><td class="r">'+(fut?'—':hh)+'</td></tr>';});
   wt+='<tr class="total" style="font-weight:700;background:#f7f7f7;"><td>月間</td><td></td><td class="r">'+T.call_month+'</td><td class="r">'+calls+'</td><td class="r">'+pct(calls,T.call_month).toFixed(0)+'%</td><td class="r">'+T.apo_month+'</td><td class="r">'+apo+'</td><td class="r">'+rate.toFixed(1)+'%</td><td class="r">'+hours+'</td></tr></tbody></table>';
@@ -2943,7 +2973,7 @@ function renderTkCall(){
   var cum=0, tb='';
   D.forEach(function(x,i){var isDone=x.calls!==undefined; if(isDone)cum+=(x.apo||0);
     var diff=isDone?x.calls-x.t:null;
-    tb+='<tr style="'+(isDone?'':'color:var(--subtle);')+'"><td>'+(i+1)+'</td><td>'+x.d+'</td><td class="r">'+x.t+'</td><td class="r">'+(isDone?'<strong>'+x.calls+'</strong>':'')+'</td><td class="r" style="color:'+(diff===null?'inherit':diff>=0?'var(--success)':'var(--danger)')+'">'+(diff===null?'':(diff>0?'+':'')+diff)+'</td><td class="r">'+(x.ta||1)+'</td><td class="r">'+(isDone?(x.apo?'<strong style="color:var(--success)">'+x.apo+'</strong>':'0'):'')+'</td><td class="r">'+(isDone?cum:'')+'</td><td class="r">'+(isDone?(x.hours||0):'')+'</td><td class="r">'+(isDone&&x.hours?(x.calls/x.hours).toFixed(1):'')+'</td><td class="r">'+(isDone?(x.shodan||''):'')+'</td><td style="font-size:11px;color:var(--muted);">'+(x.note||'')+'</td></tr>';});
+    tb+='<tr style="'+(isDone?'':'color:var(--subtle);')+'"><td>'+(i+1)+'</td><td>'+x.d+'</td><td class="r">'+x.t+'</td><td class="r">'+(isDone?'<strong>'+x.calls+'</strong>':'')+'</td><td class="r" style="color:'+(diff===null?'inherit':diff>=0?'var(--success)':'var(--danger)')+'">'+(diff===null?'':(diff>0?'+':'')+diff)+'</td><td class="r">'+(x.ta!==undefined?x.ta:1)+'</td><td class="r">'+(isDone?(x.apo?'<strong style="color:var(--success)">'+x.apo+'</strong>':'0'):'')+'</td><td class="r">'+(isDone?cum:'')+'</td><td class="r">'+(isDone?(x.hours||0):'')+'</td><td class="r">'+(isDone&&x.hours?(x.calls/x.hours).toFixed(1):'')+'</td><td class="r">'+(isDone?(x.shodan||''):'')+'</td><td style="font-size:11px;color:var(--muted);">'+(x.note||'')+'</td></tr>';});
   document.getElementById('tkTb').innerHTML=tb;
 }
 function swRouteTab(id,btn){
@@ -3084,7 +3114,7 @@ function renderTenjTable(){
 }
 
 
-function boot(){renderTkCall();buildYearSel();renderKPI(currentMonth);renderCumKPI();renderFinder();buildPipeYearSel();buildJuchuYearSel();buildClosingSel();renderJuchu();renderMrrSummary();buildMrrPersonSel();buildMrrMonthSel();renderKGI();buildRouteYearSel('INQ');renderSWWSummary(null);renderTenjTable();}
+function boot(){renderTkCall();buildYearSel();renderKPI(currentMonth);renderCumKPI();renderFinder();buildPipeYearSel();buildJuchuYearSel();buildClosingSel();renderJuchu();renderMrrSummary();buildMrrPersonSel();buildMrrMonthSel();renderKGI();buildRouteYearSel('INQ');renderSWWSummary(null);renderTenjTable();setGlobalMonth(currentMonth);}
 
 function renderCumKPI(){
   var CUM_MONTHS = Object.keys(BUDGET).sort(); // 2026-04〜2027-03
