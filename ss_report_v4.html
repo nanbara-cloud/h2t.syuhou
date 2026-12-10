@@ -3448,7 +3448,12 @@ function setWeek(){const now=new Date();const mon=new Date(now);mon.setDate(now.
 function fmtN(n){if(n>=10000)return(n/10000).toFixed(1)+'万';return n.toLocaleString();}
 months=Object.keys(kpiData).sort();currentMonth=months[months.length-1];
 setWeek();boot();
-document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月10日 12:38（自動更新）';
+document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月10日 12:40（自動更新）';
+// 最終更新はGitHubに反映された最新の更新時刻を表示（取得できなければ上の時刻のまま）
+(function(){try{fetch('https://api.github.com/repos/nanbara-cloud/h2t.syuhou/commits?path=ss_report_v4.html&per_page=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+  if(!j||!j[0])return; var d=new Date(new Date(j[0].commit.committer.date).getTime()+9*3600000);
+  document.getElementById('updAt').textContent='🗓 最終更新: '+d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);
+}).catch(function(){});}catch(e){}})();
 </script>
 </body>
 </html>
