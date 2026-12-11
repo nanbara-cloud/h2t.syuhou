@@ -1618,7 +1618,7 @@ TK_CALLS['2026-12']={
   focus:'（シート未記入）',
   days:[
     {d:'12/1(火)', t:0, ta:0, calls:0, apo:0, hours:0, shodan:0, note:''}, {d:'12/2(水)', t:60, calls:0, apo:0, hours:0, shodan:0, note:''}, {d:'12/3(木)', t:60, calls:13, apo:1, hours:1, shodan:0, note:''}, {d:'12/4(金)', t:60, calls:1, apo:0, hours:0.5, shodan:0, note:''},
-    {d:'12/7(月)', t:60, ta:2, calls:25, apo:0, hours:2.5, shodan:0, note:''}, {d:'12/8(火)', t:60, calls:51, apo:0, hours:2.5, shodan:0, note:''}, {d:'12/9(水)', t:60, calls:101, apo:2, hours:5, shodan:0, note:''}, {d:'12/10(木)', t:60}, {d:'12/11(金)', t:60},
+    {d:'12/7(月)', t:60, ta:2, calls:25, apo:0, hours:2.5, shodan:0, note:''}, {d:'12/8(火)', t:60, calls:51, apo:0, hours:2.5, shodan:0, note:''}, {d:'12/9(水)', t:60, calls:101, apo:2, hours:5, shodan:0, note:''}, {d:'12/10(木)', t:60, calls:103, apo:4, hours:4.75, shodan:0, note:''}, {d:'12/11(金)', t:60},
     {d:'12/14(月)', t:60, ta:2}, {d:'12/15(火)', t:60}, {d:'12/16(水)', t:60}, {d:'12/17(木)', t:60}, {d:'12/18(金)', t:0, ta:0},
     {d:'12/21(月)', t:60, ta:2}, {d:'12/22(火)', t:60}, {d:'12/23(水)', t:60}, {d:'12/24(木)', t:60}, {d:'12/25(金)', t:60}
   ]
@@ -2157,7 +2157,7 @@ function setWeek(){const now=new Date();const mon=new Date(now);mon.setDate(now.
 function fmtN(n){if(n>=10000)return(n/10000).toFixed(1)+'万';return n.toLocaleString();}
 months=Object.keys(kpiData).sort();currentMonth=months[months.length-1];
 setWeek();boot();
-document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月11日 09:09（自動更新）';
+document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月11日 09:24（自動更新）';
 // 最終更新はGitHubに反映された最新の更新時刻を表示（取得できなければ上の時刻のまま）
 (function(){try{fetch('https://api.github.com/repos/nanbara-cloud/h2t.syuhou/commits?path=ss_report_v4.html&per_page=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
   if(!j||!j[0])return; var d=new Date(new Date(j[0].commit.committer.date).getTime()+9*3600000);
