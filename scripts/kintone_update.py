@@ -40,6 +40,97 @@ def _req(method, path, body=None, params=None):
         return json.load(f)
 
 
+def fetch_all(app, fields, query=''):
+    cur = _req('POST', 'records/cursor.json', {'app': app, 'fields': fields, 'query': query, 'size': 500})
+    rows = []
+    while True:
+        d = _req('GET', 'records/cursor.json', params={'id': cur['id']})
+        for rec in d['records']:
+            rows.append({k: v['value'] for k, v in rec.items()})
+        if not d['next']:
+            return rows
+
+
+APP_BILL = 211
+BILL_FIELDS = ['利用月', '店舗管理番号', '店舗名', '月額単価', '売上金額合計', '営業担当者_KPI計上', '解約月', 'サービス種別']
+MRR_FROM = '2024-04'
+
+
+def build_mrr(B, today):
+    """請求管理（アプリ211）から保有MRR・新規・解約を月×担当で集計する。
+    担当＝営業担当者（KPI計上）、MRR＝売上金額合計、件数＝請求レコード数、
+    新規＝その店舗の最初の請求月が当月、解約＝解約月が当月の店舗（金額は月額単価）。
+    直近2か月は請求の登録が途中のことがあるため、前月に請求があり解約していない店舗で
+    当月の請求がまだ無いものは前月の金額で計上する（概算）。その月は MRR_EST_INFO に件数を残す。"""
+    def u(x):
+        return ns(x[0]['name']) if x else ''
+    curm = today.strftime('%Y-%m')
+    first = {}
+    for r in sorted(B, key=lambda r: r['利用月'] or ''):
+        k = r['店舗管理番号']
+        if k and k not in first:
+            first[k] = (r['利用月'] or '')[:7]
+    bym = {}
+    for r in B:
+        m = (r['利用月'] or '')[:7]
+        if MRR_FROM <= m <= curm:
+            bym.setdefault(m, []).append(r)
+    months = sorted(bym)
+    est_from = months[-2] if len(months) > 1 else months[-1]
+    data, cnt, churn, est_info, real = {}, {}, {}, {}, {}
+    prev_rows = None
+    for m in months:
+        rows = [dict(r, _carry=False) for r in bym[m]]
+        cnt[m] = len(rows)
+        real[m] = {p: {'mrr': 0, 'cnt': 0} for p in MAIN}
+        for r in rows:
+            p = u(r['営業担当者_KPI計上'])
+            if p in real[m]:
+                real[m][p]['mrr'] += num(r['売上金額合計']); real[m][p]['cnt'] += 1
+        if m >= est_from and prev_rows is not None:
+            have = {r['店舗管理番号'] for r in rows}
+            # 店舗管理番号の無い請求（OEM（PS）・エンタープライズの本部請求）は担当×サービス種別でまとめて判定
+            grp = lambda r: (u(r['営業担当者_KPI計上']), r['サービス種別'])
+            have_grp = {grp(r) for r in rows if not r['店舗管理番号']}
+            carry = [dict(r, _carry=True) for r in prev_rows
+                     if (r['店舗管理番号'] not in have if r['店舗管理番号'] else grp(r) not in have_grp)
+                     and not ((r['解約月'] or '')[:7] and (r['解約月'] or '')[:7] < m)]
+            if carry:
+                est_info[m] = {'carried_cnt': len(carry), 'carried_mrr': sum(num(r['売上金額合計']) for r in carry)}
+            rows += carry
+        d = {p: {'mrr': 0, 'cnt': 0, 'new_mrr': 0, 'new_cnt': 0, 'churn_mrr': 0, 'churn_cnt': 0, 'rate': 0.0} for p in MAIN}
+        other = {'mrr': 0, 'cnt': 0}
+        for r in rows:
+            p = u(r['営業担当者_KPI計上'])
+            amt = num(r['売上金額合計'])
+            if p not in d:
+                other['mrr'] += amt; other['cnt'] += 1
+                continue
+            x = d[p]
+            x['mrr'] += amt; x['cnt'] += 1
+            if r['_carry']:
+                continue
+            if first.get(r['店舗管理番号']) == m:
+                x['new_mrr'] += amt; x['new_cnt'] += 1
+            if (r['解約月'] or '')[:7] == m:
+                x['churn_mrr'] += num(r['月額単価']); x['churn_cnt'] += 1
+                churn.setdefault(m, {}).setdefault(p, []).append('%s|¥%s' % ((r['店舗名'] or '').strip(), format(num(r['月額単価']), ',')))
+        for x in d.values():
+            x['rate'] = round(x['churn_mrr'] / x['mrr'] * 100, 1) if x['mrr'] else 0.0
+        data[m] = d
+        data[m]['_other'] = other
+        prev_rows = rows
+    last = months[-1]
+    persons = {p: {k: data[last][p][k] for k in ('mrr', 'cnt', 'churn_mrr', 'churn_cnt', 'new_mrr', 'new_cnt')} for p in MAIN}
+    tot = lambda P: {k: sum(v[k] for v in P.values()) for k in ('mrr', 'cnt', 'churn_mrr', 'churn_cnt')}
+    other = data[last]['_other']
+    for m in data:
+        data[m].pop('_other')
+    return {'MRR_DATA': data, 'MRR_RECORD_CNT': cnt, 'CHURN_DETAIL_ALL': churn, 'MRR_EST_INFO': est_info,
+            'MRR_CONFIRMED_APR': {'month': last, 'persons': persons, 'total': tot(persons), 'other': other},
+            'MRR_ESTIMATE_APR': {'month': last, 'persons': persons, 'total': tot(persons), 'other': other}}
+
+
 def fetch_sales():
     cur = _req('POST', 'records/cursor.json', {'app': APP_SALES, 'fields': FIELDS, 'size': 500})
     rows = []
@@ -206,9 +297,14 @@ def main():
     S = json.load(open(a.records, encoding='utf-8')) if a.records else fetch_sales()
     if len(S) < 1000:
         raise SystemExit(f'営業マスタの件数が少なすぎます（{len(S)}件）。取得に失敗した可能性があるため中止します')
+    B = fetch_all(APP_BILL, BILL_FIELDS, '利用月 >= "%s-01"' % MRR_FROM)
+    if len(B) < 1000:
+        raise SystemExit(f'請求管理の件数が少なすぎます（{len(B)}件）。取得に失敗した可能性があるため中止します')
+    mrr = build_mrr(B, datetime.datetime.now(JST))
     data = {'STATIC_KPI': build_kpi(S), 'STATIC_PIPE': build_pipe(S),
             'STATIC_JUCHU': build_juchu(S), 'STATIC_ROUTE_DATA': build_route(S),
             'STATIC_TK_SHODAN': build_tk_shodan(S, datetime.datetime.now(JST))}
+    data.update(mrr)
     html = open(a.html, encoding='utf-8').read()
     new = html
     for k, v in data.items():
@@ -217,12 +313,16 @@ def main():
     new = re.sub(r"document\.getElementById\('updAt'\)\.textContent='[^']*';",
                  "document.getElementById('updAt').textContent='🗓 最終更新: %d年%d月%d日 %s（自動更新）';"
                  % (now.year, now.month, now.day, now.strftime('%H:%M')), new, count=1)
-    summary = {k: len(v) for k, v in data.items() if k != 'STATIC_TK_SHODAN'}
+    summary = {k: len(v) for k, v in data.items() if k.startswith('STATIC_') and k != 'STATIC_TK_SHODAN'}
     mik = [p for p in data['STATIC_PIPE'] if p['status'] == '見込み']
     summary['見込み'] = len(mik)
     summary['見込み月額合計'] = sum(p['price'] for p in mik)
     summary['HP受注'] = sum(1 for j in data['STATIC_JUCHU'] if j.get('hp'))
     summary['高橋アポ商談'] = sum(1 for x in data['STATIC_TK_SHODAN']['rows'] if x['kind'] == 'done')
+    lm = mrr['MRR_CONFIRMED_APR']['month']
+    ei = mrr['MRR_EST_INFO'].get(lm)
+    summary['MRR'] = '%s %s ¥%s%s' % (lm, '概算' if ei else '確定', format(mrr['MRR_CONFIRMED_APR']['total']['mrr'], ','),
+                                     '（未登録%d店舗を前月額で計上）' % ei['carried_cnt'] if ei else '')
     print(json.dumps(summary, ensure_ascii=False))
     if a.dry_run:
         return
