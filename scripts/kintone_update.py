@@ -200,7 +200,8 @@ def build_pipe(S):
     rows.sort(key=lambda r: (r['アポ獲得日時'], int(r['$id'])), reverse=True)
     return [{'person': sp(r['商談者']), 'apo_person': sp(r['アポ獲得者_プルダウン']), 'status': r['案件ステータス'],
              'name': (r['法人名'] or '').strip(), 'rank': rank(r['見込みランク']), 'price': num(r['月額単価']),
-             'shodan_d': ymd(r['商談日時']), 'ans_d': ymd(r['回答予定日時']), 'route': r['アポ経路'] or ''} for r in rows]
+             'shodan_d': ymd(r['商談日時'] or r['商談予定日時']),  # 未実施のアポは商談予定日で代用
+             'ans_d': ymd(r['回答予定日時']), 'route': r['アポ経路'] or ''} for r in rows]
 
 
 MAIN = ('南原龍司', '田中莉奈', '中岡世里菜', '高橋広輝')
