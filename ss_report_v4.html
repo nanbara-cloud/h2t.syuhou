@@ -283,7 +283,7 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
   <!-- KGI進捗：保有MRR +¥200,000（2026/4→2026/9末） -->
   <section class="sec" id="closing">
     <div class="sec-ttl">当月クロージング管理
-      <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">締結日または回答日が当月の案件</span>
+      <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">締結日が当月の案件（見込み・アポは下のパイプラインで確認）</span>
     </div>
 
     <!-- 月選択 -->
@@ -300,15 +300,15 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
     </div>
 
     <!-- サマリーカード -->
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;" id="clCards">
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;" id="clCards">
       <div class="sc"><div class="sc-lbl">契約完了（当月・HP受注を除く）</div><div class="sc-val" id="cl-juc" style="color:var(--danger)">—</div><div class="sc-unit" id="cl-juc-u"></div><div class="sc-unit" id="cl-hp-u" style="margin-top:4px;"></div></div>
-      <div class="sc"><div class="sc-lbl">見込み（当月内回答予定）</div><div class="sc-val" id="cl-mik" style="color:var(--success)">—</div><div class="sc-unit" id="cl-mik-u"></div></div>
-      <div class="sc"><div class="sc-lbl">合計件数</div><div class="sc-val" id="cl-all">—</div></div>
+      <div class="sc" style="display:none;"><div class="sc-lbl">見込み（当月内回答予定）</div><div class="sc-val" id="cl-mik" style="color:var(--success)">—</div><div class="sc-unit" id="cl-mik-u"></div></div>
+      <div class="sc" style="display:none;"><div class="sc-lbl">合計件数</div><div class="sc-val" id="cl-all">—</div></div>
       <div class="sc"><div class="sc-lbl">当月契約売上合計</div><div class="sc-val" id="cl-uriage" style="color:var(--primary)">—</div></div>
     </div>
 
-    <!-- 見込み -->
-    <div style="margin-bottom:16px;">
+    <!-- 見込み（非表示：パイプラインに一本化） -->
+    <div style="margin-bottom:16px;display:none;">
       <div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
         <span style="display:inline-block;width:3px;height:14px;background:var(--success);border-radius:2px;"></span>
         見込み案件 <span id="cl-mik-cnt" style="font-weight:400;color:var(--muted);"></span>
