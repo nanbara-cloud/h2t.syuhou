@@ -848,7 +848,7 @@ const TGT_SHODAN = 25;
 const TGT_KEIYAKU = 6;  // 基本目標（月別で上書き）
 const TGT_UNIT = 35000;
 
-// 予算目標（2026年4月〜2027年3月）。12月以降は第6期H2T収支実績「MEO事業部」の下半期修正予算（12/22版）：
+// 予算目標（2026年4月〜2027年3月）。10月以降は第6期H2T収支実績「MEO事業部」の下半期修正予算（12/22版）：
 // 新規＝「新規」行の前月からの増分、解約＝smart MEO 行の前月からの減少分
 const BUDGET = {
   '2026-04': {new_mrr:175000, churn:147697},
@@ -857,16 +857,16 @@ const BUDGET = {
   '2026-07': {new_mrr:510000, churn:136895},
   '2026-08': {new_mrr:610000, churn:133472},
   '2026-09': {new_mrr:610000, churn:130135},
-  '2026-10': {new_mrr:610000, churn:126882},
-  '2026-11': {new_mrr:610000, churn:123710},
+  '2026-10': {new_mrr:10000, churn:136828},
+  '2026-11': {new_mrr:421000, churn:150000},
   '2026-12': {new_mrr:390000, churn:150000},
   '2027-01': {new_mrr:422000, churn:150000},
   '2027-02': {new_mrr:522000, churn:150000},
   '2027-03': {new_mrr:622000, churn:150000},
 };
 
-// 契約数の目標：12月以降は 月の新規MRR予算÷平均単価35,000円（切り上げ）。11月までは従来の固定目標
-const CATCHUP_FROM='2026-12';
+// 契約数の目標：10月以降は 月の新規MRR予算÷平均単価35,000円（切り上げ）。9月までは従来の固定目標
+const CATCHUP_FROM='2026-10';
 function tgtNewMrr(m){ return BUDGET[m] ? BUDGET[m].new_mrr : TGT_KEIYAKU*TGT_UNIT; }
 function tgtKeiyaku(m){
   if(m < CATCHUP_FROM) return m <= '2026-06' ? 6 : m === '2026-07' ? 15 : 17;
@@ -909,7 +909,7 @@ function renderKPI(m){
   setRate('rate-s', tS, TGT_SHODAN, '件');
 
   // 契約
-  // 契約数（12月以降＝新規MRR予算÷35,000円。11月までは固定目標）
+  // 契約数（10月以降＝新規MRR予算÷35,000円。9月までは固定目標）
   const tgtK = tgtKeiyaku(m);
   document.getElementById('tgt-act-k').textContent = tK || '0';
   var goalEl = document.getElementById('tgt-goal-k');
