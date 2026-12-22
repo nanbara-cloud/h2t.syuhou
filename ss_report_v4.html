@@ -864,8 +864,25 @@ const BUDGET = {
   '2027-03': {new_mrr:610000, churn:111795},
 };
 
-// 契約数の目標＝新規MRR予算 ÷ 平均単価35,000円（端数切り上げ）
-function tgtKeiyaku(m){ const b=BUDGET[m]; return b ? Math.ceil(b.new_mrr / TGT_UNIT) : TGT_KEIYAKU; }
+// 12月以降は「年間予算の残り÷残り月数」を月の新規MRR目標にし、平均単価35,000円で割って契約件数目標にする（切り上げ）
+// 11月までは従来の固定目標（〜6月=6件、7月=15件、8〜11月=17件）
+const CATCHUP_FROM='2026-12';
+function actNewMrr(m){ return MAIN.reduce((s,p)=>s+((gd(m,p).price_sum)||0),0); }
+function tgtNewMrr(m){
+  if(m < CATCHUP_FROM || !BUDGET[m]) return BUDGET[m] ? BUDGET[m].new_mrr : TGT_KEIYAKU*TGT_UNIT;
+  // 先の月は、今月までの実績で割った同じ数字（今月の目標を達成する前提）
+  const now=new Date(Date.now()+9*3600e3), cur=now.getUTCFullYear()+'-'+String(now.getUTCMonth()+1).padStart(2,'0');
+  const base = m > cur ? (cur < CATCHUP_FROM ? CATCHUP_FROM : cur) : m;
+  const ms=Object.keys(BUDGET).sort();
+  const total=ms.reduce((s,k)=>s+BUDGET[k].new_mrr,0);
+  const done=ms.filter(k=>k<base).reduce((s,k)=>s+actNewMrr(k),0);
+  const left=ms.filter(k=>k>=base).length;
+  return Math.max(0, Math.round((total-done)/left));
+}
+function tgtKeiyaku(m){
+  if(m < CATCHUP_FROM) return m <= '2026-06' ? 6 : m === '2026-07' ? 15 : 17;
+  return Math.ceil(tgtNewMrr(m) / TGT_UNIT);
+}
 function pct(actual, target){ return target > 0 ? Math.min(Math.round(actual / target * 100), 100) : 0; }
 function rateColor(p){ return p >= 100 ? 'over' : p >= 60 ? 'mid' : 'low'; }
 function setBar(id, p){
@@ -903,7 +920,7 @@ function renderKPI(m){
   setRate('rate-s', tS, TGT_SHODAN, '件');
 
   // 契約
-  // 契約数（目標＝新規MRR予算÷平均単価35,000円）
+  // 契約数（12月以降＝年間予算の残りから逆算。11月までは固定目標）
   const tgtK = tgtKeiyaku(m);
   document.getElementById('tgt-act-k').textContent = tK || '0';
   var goalEl = document.getElementById('tgt-goal-k');
@@ -914,7 +931,7 @@ function renderKPI(m){
 
   // 売上（BUDGETがあればnew_mrr、なければTGT_KEIYAKU×TGT_UNIT）
   const budget = BUDGET[m];
-  const tgtU = budget ? budget.new_mrr : TGT_KEIYAKU * TGT_UNIT;
+  const tgtU = tgtNewMrr(m);
   const actU = tPS;
   document.getElementById('tgt-act-u').textContent = '¥' + actU.toLocaleString();
   document.getElementById('tgt-goal-u').textContent = '予算 ¥' + tgtU.toLocaleString();
