@@ -347,19 +347,21 @@ table.dt tbody tr:last-child td{border-bottom:none;} table.dt tbody tr:hover td{
       </div>
       <div class="tab-pane active" id="tActive">
         <div class="fbar">
-          <span class="fl">商談予定月：</span>
           <select class="ysel" id="pyear" onchange="onPipeYear()" style="display:none;"></select>
           <select class="ysel" id="pmonth" onchange="renderPipe()" style="display:none;"><option value="all">全月</option></select>
-          <span class="fl" style="margin-left:8px;">ステータス：</span>
+          <span class="fl">ステータス：</span>
           <button class="fbl active" onclick="setPF('all',this)">すべて</button>
           <button class="fbl" onclick="setPF('見込み',this)">見込み</button>
           <button class="fbl" onclick="setPF('アポ',this)">アポ</button>
+          <span class="fl" style="margin-left:10px;">担当：</span>
+          <span id="pPersonBtns"></span>
+          <span style="font-size:11px;color:var(--muted);margin-left:auto;">進行中の案件をすべて表示（月で絞り込みません）</span>
         </div>
         <div id="pipeSumBar" style="padding:8px 14px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px;"></div>
         <div class="tws"><table class="dt"><thead><tr>
           <th>担当</th><th>ステータス</th><th>屋号 / 法人名</th>
           <th>見込みランク</th><th class="r">月額単価</th>
-          <th>アポ経路</th><th>商談日</th><th>回答日</th>
+          <th>アポ経路</th><th>商談日</th><th>回答日</th><th>状況</th>
         </tr></thead><tbody id="pipeTb"></tbody></table></div>
       </div>
       <div class="tab-pane" id="tJuchu">
@@ -1203,48 +1205,87 @@ function renderClosing(){
     if(hpRows.length){totRow('<span class="hpb">HP</span> HP受注 月額単価合計',hpRows,'font-weight:600;');totRow('合計',jucRows);}
   }
 }
+// 日付の差（日）：正＝あと何日、負＝何日過ぎ
+function pDays(d){ if(!d) return null; const t=new Date(d.replace(/\//g,'-')+'T00:00:00+09:00'); const n=new Date(Date.now()+9*3600e3); const today=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())-9*3600e3; return Math.round((t-today)/864e5); }
+// 案件をグループに分ける：要確認／今月回答／来月以降の見込み／これから商談のアポ
+function pGroup(r){
+  const n=new Date(Date.now()+9*3600e3), ym=n.getUTCFullYear()+'/'+String(n.getUTCMonth()+1).padStart(2,'0');
+  if(r.status==='見込み'){
+    const da=pDays(r.ans_d);
+    if(da!==null && da<0) return 'over';
+    if(!r.ans_d) return 'nodate';
+    return r.ans_d.slice(0,7)===ym ? 'now' : 'later';
+  }
+  const ds=pDays(r.shodan_d);
+  if(ds!==null && ds<0) return 'over';
+  return ds===null ? 'nodate' : 'apo';
+}
+const P_GROUPS=[
+  {k:'over',  t:'⚠️ 要確認：回答日・商談予定日を過ぎている', c:'var(--danger)', bg:'#fef2f2', note:'kintoneのステータス・日付を更新してください'},
+  {k:'now',   t:'今月が回答予定の見込み', c:'var(--success)', bg:'#f0fdf4'},
+  {k:'apo',   t:'これから商談のアポ', c:'var(--primary)', bg:'#eff6ff'},
+  {k:'later', t:'来月以降が回答予定の見込み', c:'var(--muted)', bg:'#f8fafc'},
+  {k:'nodate',t:'日付が未入力', c:'var(--warn)', bg:'#fffbeb', note:'kintoneに商談日・回答日を入れてください'},
+];
+let pPerson='all';
+function setPP(v,btn){pPerson=v;document.querySelectorAll('#pPersonBtns .fbl').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderPipe();}
 function renderPipe(){
-  const selM=document.getElementById('pmonth').value;
   const tb=document.getElementById('pipeTb');tb.innerHTML='';
-  let rows=[...pipeData];
-  if(pFilter!=='all')rows=rows.filter(r=>r.status===pFilter);
-  if(selM!=='all')rows=rows.filter(r=>{if(!r.shodan_d)return false;const d=new Date(r.shodan_d.replace(/\//g,'-'));return(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))===selM;});
-  rows.sort((a,b)=>(b.shodan_d||'').localeCompare(a.shodan_d||''));
+  const pb=document.getElementById('pPersonBtns');
+  if(pb && !pb.innerHTML){
+    const ps=[...new Set(pipeData.map(r=>r.person))].sort((a,b)=>{const ia=MAIN.indexOf(a.replace(/\s/g,'')),ib=MAIN.indexOf(b.replace(/\s/g,''));return (ia<0?99:ia)-(ib<0?99:ib);});
+    pb.innerHTML='<button class="fbl active" onclick="setPP(\'all\',this)">全員</button>'+ps.map(p=>'<button class="fbl" onclick="setPP(\''+p+'\',this)">'+p.split(' ')[0]+'</button>').join('');
+  }
+  let rows=pipeData.filter(r=>(pFilter==='all'||r.status===pFilter)&&(pPerson==='all'||r.person===pPerson));
 
-  // アポ・見込み合計月単価（フィルター前の全パイプから算出）
-  let allRows=[...pipeData];
-  if(selM!=='all')allRows=allRows.filter(r=>{if(!r.shodan_d)return false;const d=new Date(r.shodan_d.replace(/\//g,'-'));return(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))===selM;});
-  const sumApo  =allRows.filter(r=>['アポ','仮アポ'].includes(r.status)).reduce((s,r)=>s+(r.price||0),0);
-  const sumMikomi=allRows.filter(r=>r.status==='見込み').reduce((s,r)=>s+(r.price||0),0);
-  const sumTotal =sumApo+sumMikomi;
-  const cntApo   =allRows.filter(r=>['アポ','仮アポ'].includes(r.status)).length;
-  const cntMikomi=allRows.filter(r=>r.status==='見込み').length;
+  // 合計バー（担当の絞り込みは反映、ステータスは両方）
+  const base=pipeData.filter(r=>pPerson==='all'||r.person===pPerson);
+  const sum=a=>a.reduce((s,r)=>s+(r.price||0),0);
+  const apo=base.filter(r=>r.status==='アポ'), mik=base.filter(r=>r.status==='見込み'), ov=base.filter(r=>pGroup(r)==='over');
   const sumEl=document.getElementById('pipeSumBar');
   if(sumEl){
-    sumEl.innerHTML=
-      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">'
-      +'<span style="font-size:11px;font-weight:700;color:var(--muted);">📊 月単価合計</span>'
-      +'<span style="font-size:12px;">アポ <strong style="color:var(--primary);">¥'+sumApo.toLocaleString()+'</strong><span style="color:var(--muted);font-size:11px;margin-left:3px;">('+cntApo+'件)</span></span>'
-      +'<span style="font-size:12px;">見込み <strong style="color:var(--success);">¥'+sumMikomi.toLocaleString()+'</strong><span style="color:var(--muted);font-size:11px;margin-left:3px;">('+cntMikomi+'件)</span></span>'
-      +'<span style="font-weight:700;font-size:13px;color:var(--fg);border-left:2px solid var(--border);padding-left:14px;">合計 ¥'+sumTotal.toLocaleString()+'</span>'
+    sumEl.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">'
+      +'<span style="font-size:11px;font-weight:700;color:var(--muted);">📊 進行中 '+base.length+'件</span>'
+      +'<span style="font-size:12px;">見込み <strong style="color:var(--success);">¥'+sum(mik).toLocaleString()+'</strong><span style="color:var(--muted);font-size:11px;margin-left:3px;">('+mik.length+'件)</span></span>'
+      +'<span style="font-size:12px;">アポ <strong style="color:var(--primary);">¥'+sum(apo).toLocaleString()+'</strong><span style="color:var(--muted);font-size:11px;margin-left:3px;">('+apo.length+'件)</span></span>'
+      +'<span style="font-weight:700;font-size:13px;border-left:2px solid var(--border);padding-left:14px;">合計 ¥'+sum(base).toLocaleString()+'</span>'
+      +(ov.length?'<span style="font-size:12px;font-weight:700;color:var(--danger);">⚠️ 要確認 '+ov.length+'件</span>':'')
       +'</div>';
   }
-
-  if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="nodata">該当なし</td></tr>';return;}
-  rows.forEach(r=>{
-    const i=MAIN.indexOf(r.person);const dc=i>=0?DCLS[i]:'d5';
-    const bc=r.status==='見込み'?'bm':r.status==='アポ'||r.status==='仮アポ'?'ba':r.status==='時期改め'?'bj':'bt';
-    const rc={'S':'rs','A':'ra','B':'rb','C':'rc','D':'rd'}[r.rank]||'';
-    const tr=document.createElement('tr');
-    tr.innerHTML='<td><span class="md"><span class="dot '+dc+'"></span>'+r.person+'</span></td>'
-      +'<td><span class="bd '+bc+'">'+r.status+'</span></td>'
-      +'<td>'+(r.name||'—')+'</td>'
-      +'<td><span class="'+rc+'">'+(r.rank||'—')+'</span></td>'
-      +'<td class="r">'+(r.price>0?'¥'+r.price.toLocaleString():'—')+'</td>'
-      +'<td><span class="rtag">'+(r.route||'—')+'</span></td>'
-      +'<td>'+(r.shodan_d||'—')+'</td>'
-      +'<td>'+(r.ans_d||'—')+'</td>';
-    tb.appendChild(tr);
+  if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="nodata">該当なし</td></tr>';return;}
+  P_GROUPS.forEach(g=>{
+    const gr=rows.filter(r=>pGroup(r)===g.k);
+    if(!gr.length) return;
+    // 並び：回答日（見込み）または商談日（アポ）の近い順
+    const key=r=>(r.status==='見込み'?(r.ans_d||r.shodan_d):r.shodan_d)||'9999';
+    gr.sort((a,b)=>key(a).localeCompare(key(b)));
+    const h=document.createElement('tr');
+    h.innerHTML='<td colspan="9" style="background:'+g.bg+';border-left:4px solid '+g.c+';font-weight:700;font-size:12px;color:'+g.c+';">'
+      +g.t+'　'+gr.length+'件・月額 ¥'+sum(gr).toLocaleString()+(g.note?'<span style="font-weight:400;color:var(--muted);margin-left:8px;">'+g.note+'</span>':'')+'</td>';
+    tb.appendChild(h);
+    gr.forEach(r=>{
+      const i=MAIN.indexOf(r.person);const dc=i>=0?DCLS[i]:'d5';
+      const bc=r.status==='見込み'?'bm':'ba';
+      const rc={'S':'rs','A':'ra','B':'rb','B+':'rb','C':'rc','D':'rd'}[r.rank]||'';
+      const d=pDays(r.status==='見込み'?r.ans_d:r.shodan_d);
+      const lbl=r.status==='見込み'?'回答':'商談';
+      const st=d===null?'<span style="color:var(--warn);">日付なし</span>'
+        :d<0?'<span style="color:var(--danger);font-weight:700;">'+lbl+'日から'+(-d)+'日経過</span>'
+        :d===0?'<span style="color:var(--danger);font-weight:700;">今日が'+lbl+'日</span>'
+        :d<=7?'<span style="color:var(--warn);font-weight:700;">'+lbl+'まであと'+d+'日</span>'
+        :'<span style="color:var(--muted);">'+lbl+'まであと'+d+'日</span>';
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td><span class="md"><span class="dot '+dc+'"></span>'+r.person+'</span></td>'
+        +'<td><span class="bd '+bc+'">'+r.status+'</span></td>'
+        +'<td><strong>'+(r.name||'—')+'</strong></td>'
+        +'<td><span class="'+rc+'">'+(r.rank||'—')+'</span></td>'
+        +'<td class="r">'+(r.price>0?'¥'+r.price.toLocaleString():'—')+'</td>'
+        +'<td><span class="rtag">'+(r.route||'—')+'</span></td>'
+        +'<td>'+(r.shodan_d||'—')+'</td>'
+        +'<td>'+(r.ans_d||'—')+'</td>'
+        +'<td style="font-size:11px;">'+st+'</td>';
+      tb.appendChild(tr);
+    });
   });
 }
 function setPF(f,btn){pFilter=f;document.querySelectorAll('#tActive .fbl').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderPipe();}
