@@ -864,6 +864,8 @@ const BUDGET = {
   '2027-03': {new_mrr:610000, churn:111795},
 };
 
+// 契約数の目標＝新規MRR予算 ÷ 平均単価35,000円（端数切り上げ）
+function tgtKeiyaku(m){ const b=BUDGET[m]; return b ? Math.ceil(b.new_mrr / TGT_UNIT) : TGT_KEIYAKU; }
 function pct(actual, target){ return target > 0 ? Math.min(Math.round(actual / target * 100), 100) : 0; }
 function rateColor(p){ return p >= 100 ? 'over' : p >= 60 ? 'mid' : 'low'; }
 function setBar(id, p){
@@ -901,8 +903,8 @@ function renderKPI(m){
   setRate('rate-s', tS, TGT_SHODAN, '件');
 
   // 契約
-  // 契約数（月別目標：〜6月=6件、7月=15件、8月〜=17件）
-  const tgtK = m <= '2026-06' ? 6 : m === '2026-07' ? 15 : 17;
+  // 契約数（目標＝新規MRR予算÷平均単価35,000円）
+  const tgtK = tgtKeiyaku(m);
   document.getElementById('tgt-act-k').textContent = tK || '0';
   var goalEl = document.getElementById('tgt-goal-k');
   if(goalEl) goalEl.textContent = '目標 ' + tgtK + '件';
@@ -965,14 +967,14 @@ function renderKPI(m){
   // 合計行（目標比較はここだけ）
   const tot=document.createElement('tr');tot.className='tot';
   const totR=tA>0?Math.round(tK/tA*100):0;
-  const totKPct=Math.round(tK/(m<='2026-06'?6:m==='2026-07'?15:17)*100);
+  const totKPct=Math.round(tK/tgtKeiyaku(m)*100);
   const tgtU2=TGT_KEIYAKU*TGT_UNIT;
   const kColor=totKPct>=100?'var(--success)':totKPct>=60?'var(--warn)':'var(--danger)';
   tot.innerHTML='<td><strong>4名 合計</strong></td>'
     +'<td class="r"><strong>'+(tA||'—')+'</strong></td>'
     +'<td class="r"><strong>'+(tS||'—')+'</strong></td>'
     +'<td class="r"><strong style="color:var(--success)">'+(tK||'—')+'</strong>'
-      +'<span style="font-size:10px;color:var(--muted);margin-left:4px;">/ 目標'+(m<='2026-06'?6:m==='2026-07'?15:17)+'件</span></td>'
+      +'<span style="font-size:10px;color:var(--muted);margin-left:4px;">/ 目標'+tgtKeiyaku(m)+'件</span></td>'
     +'<td class="r"><strong>'+(tU>0?'¥'+tU.toLocaleString():'—')+'</strong></td>'
     +'<td class="r"><strong>'+(tKK||'—')+'</strong></td>'
     +'<td class="r"><strong>'+(tA>0?totR+'%':'—')+'</strong></td>'
