@@ -1688,6 +1688,11 @@ TK_CALLS['2026-12']={
     {d:'12/21(月)', t:60, calls:148, apo:1, hours:2.5, shodan:0, note:'コールゲッター新環境で初日'}, {d:'12/22(火)', t:60, calls:102, apo:1, hours:2, shodan:0, note:''}, {d:'12/23(水)', t:60, calls:167, apo:2, hours:4, shodan:0, note:''}, {d:'12/24(木)', t:60, calls:55, apo:0, hours:1, shodan:0, note:''}, {d:'12/25(金)', t:60, calls:115, apo:1, hours:3.5, shodan:0, note:''}
   ]
 };
+TK_CALLS['2027-01']={
+  month:'2027年1月', target:{call_day:120, call_month:2080, apo_month:18, apo_rate:0.83, shodan_half:10, biz_days:19, plan_call_month:2280},
+  focus:'（シート未記入）',
+  days:[{d:'1/4(月)', t:0, ta:0}, {d:'1/5(火)', t:120, ta:1}, {d:'1/6(水)', t:120, ta:1}, {d:'1/7(木)', t:120, ta:1}, {d:'1/8(金)', t:100, ta:1}, {d:'1/12(火)', t:120, ta:1}, {d:'1/13(水)', t:120, ta:1}, {d:'1/14(木)', t:120, ta:1}, {d:'1/15(金)', t:100, ta:1}, {d:'1/18(月)', t:120, ta:1}, {d:'1/19(火)', t:120, ta:1}, {d:'1/20(水)', t:120, ta:1}, {d:'1/21(木)', t:120, ta:1}, {d:'1/22(金)', t:100, ta:1}, {d:'1/25(月)', t:120, ta:1}, {d:'1/26(火)', t:120, ta:1}, {d:'1/27(水)', t:120, ta:1}, {d:'1/28(木)', t:120, ta:1}, {d:'1/29(金)', t:100, ta:1}]
+};
 function tkMonth(){var ks=Object.keys(TK_CALLS).sort(),m=(typeof currentMonth!=='undefined'&&currentMonth)||ks[ks.length-1];var ok=ks.filter(function(k){return k<=m;});return ok.length?ok[ok.length-1]:ks[0];}
 var TK_CALL=TK_CALLS[tkMonth()];
 function renderTkCall(){
@@ -2222,7 +2227,7 @@ function setWeek(){const now=new Date();const mon=new Date(now);mon.setDate(now.
 function fmtN(n){if(n>=10000)return(n/10000).toFixed(1)+'万';return n.toLocaleString();}
 months=Object.keys(kpiData).sort();currentMonth=months[months.length-1];
 setWeek();boot();
-document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月26日 09:24（自動更新）';
+document.getElementById('updAt').textContent='🗓 最終更新: 2026年12月27日 09:24（自動更新）';
 // 最終更新はGitHubに反映された最新の更新時刻を表示（取得できなければ上の時刻のまま）
 (function(){try{fetch('https://api.github.com/repos/nanbara-cloud/h2t.syuhou/commits?path=ss_report_v4.html&per_page=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
   if(!j||!j[0])return; var d=new Date(new Date(j[0].commit.committer.date).getTime()+9*3600000);
