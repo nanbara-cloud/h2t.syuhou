@@ -296,6 +296,8 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     S = json.load(open(a.records, encoding='utf-8')) if a.records else fetch_sales()
+    # 法人名・屋号に「デモ」が入ったテスト用レコードは除く（12/29 南原さん指示）
+    S = [r for r in S if 'デモ' not in ((r.get('法人名') or '') + (r.get('屋号') or ''))]
     if len(S) < 1000:
         raise SystemExit(f'営業マスタの件数が少なすぎます（{len(S)}件）。取得に失敗した可能性があるため中止します')
     B = fetch_all(APP_BILL, BILL_FIELDS, '利用月 >= "%s-01"' % MRR_FROM)
