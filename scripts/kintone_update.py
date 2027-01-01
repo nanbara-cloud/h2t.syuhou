@@ -76,7 +76,8 @@ def build_mrr(B, today):
         if MRR_FROM <= m <= curm:
             bym.setdefault(m, []).append(r)
     months = sorted(bym)
-    est_from = months[-2] if len(months) > 1 else months[-1]
+    # 直近3か月は請求の登録が揃わない（OEM・エンタープライズなど店舗番号なしの請求が遅れて入る）ので、前月の金額で補う
+    est_from = months[-3] if len(months) > 2 else months[0]
     data, cnt, churn, est_info, real = {}, {}, {}, {}, {}
     prev_rows = None
     for m in months:
